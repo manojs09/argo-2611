@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: param-loop-
+
+spec:
+
+  entrypoint: loop-json
+
+  arguments:
+
+    parameters:
+
+    - name: items-json
+
+      value: '["dev", "qa", "prod"]'
+
+  templates:
+
+  - name: loop-json
+
+    steps:
+
+    - - name: env-step
+
+        template: print-env
+
+        withParam: "{{workflow.parameters.items-json}}"
+
+        arguments:
+
+          parameters:
+
+          - name: environment
+
+            value: "{{item}}"
+
+  
+
+  - name: print-env
+
+    inputs:
+
+      parameters:
+
+      - name: environment
+
+    container:
+
+      image: alpine:3.7
+
+      command: [sh, -c]
+
+      args: ["echo Environment: {{inputs.parameters.environment}}"]

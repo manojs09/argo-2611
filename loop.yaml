@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: loop-example-
+
+
+spec:
+
+  entrypoint: print-loop
+
+  templates:
+
+  - name: print-loop
+
+    steps:
+
+    - - name: print-message
+
+        template: print
+
+        withItems:
+
+          - "aws"
+
+          - "azure"
+
+          - "gcp"
+
+        arguments:
+
+          parameters:
+
+          - name: item
+
+            value: "{{item}}"
+
+
+  - name: print
+
+    inputs:
+
+      parameters:
+
+      - name: item
+
+    container:
+
+      image: alpine:3.7
+
+      command: [sh, -c]
+
+      args: ["echo Item: {{inputs.parameters.item}}"]

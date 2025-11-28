@@ -1,0 +1,83 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: CronWorkflow
+
+metadata:
+
+  name: daily-backup
+
+  namespace: argo
+
+spec:
+
+  schedule: "0 2 * * *"
+
+  timezone: "America/New_York"
+
+  startingDeadlineSeconds: 300
+
+  concurrencyPolicy: "Forbid"
+
+  sucessfulJobsHistoryLimit: 3
+
+  failledJobsHistoryLimit: 1
+
+
+  workflowSpec:
+
+    entrypoint: backup-job
+
+    templates:
+
+    - name: backup-job
+
+      steps:
+
+      - - name: create-backup
+
+          template: backup 
+
+      - - name: verify-backup 
+
+          template: verify
+
+      - - name: upload-backup
+
+          template: upload
+
+
+    - name: backup
+
+      container:
+
+        image: postgres:14
+
+        command: [sh, -c]
+
+        args:
+
+          - |
+
+            echo "starting backup"
+
+
+    - name: verify
+
+      container:
+
+        image: alpine
+
+        command: [sh, -c]
+
+        args: ["echo 'verifying the backup'"]
+
+
+    - name: upload
+
+      container:
+
+        image: alpine
+
+        command: [sh, -c]
+
+        args: ["echo 'uploading the backup to s3'"]

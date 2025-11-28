@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: sequence-loop-
+
+spec:
+
+  entrypoint: sequence-example
+
+  templates:
+
+  - name: sequence-example
+
+    steps:
+
+    - - name: count
+
+        template: print-number
+
+        withSequence:
+
+          start: "1"
+
+          end: "5"
+
+          format: "%02d"
+
+        arguments:
+
+          parameters:
+
+          - name: number
+
+            value: "{{item}}"
+
+  
+
+  - name: print-number
+
+    inputs:
+
+      parameters:
+
+      - name: number
+
+    container:
+
+      image: alpine:3.7
+
+      command: [sh, -c]
+
+      args: ["echo Number: {{inputs.parameters.number}}"]

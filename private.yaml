@@ -1,0 +1,169 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: deploy-from-private-git-
+
+  namespace: argo
+
+spec:
+
+  entrypoint: git-deploy
+
+  
+
+  arguments:
+
+    parameters:
+
+    - name: repo-url
+
+      value: "https://github.com/manojs09/argoprovate.git"
+
+    - name: branch
+
+      value: "main"
+
+    - name: yaml-path
+
+      value: "web.yaml"  # Can be a file or directory
+
+  
+
+  volumeClaimTemplates:
+
+  - metadata:
+
+      name: workdir
+
+    spec:
+
+      accessModes: ["ReadWriteOnce"]
+
+      resources:
+
+        requests:
+
+          storage: 1Gi
+
+  
+
+  templates:
+
+  - name: git-deploy
+
+    steps:
+
+    - - name: clone-repo
+
+        template: git-clone
+
+    - - name: apply-yaml
+
+        template: kubectl-apply
+
+    - - name: verify
+
+        template: check-status
+
+
+  - name: git-clone
+
+    container:
+
+      image: alpine/git:latest
+
+      command: [sh, -c]
+
+      args:
+
+        - |
+
+          echo "Configuring Git credentials..."
+
+          git config --global credential.helper store
+
+          echo "https://${GIT_USERNAME}:${GIT_TOKEN}@github.com" > ~/.git-credentials
+
+          
+
+          echo "Cloning repository..."
+
+          git clone -b {{workflow.parameters.branch}} {{workflow.parameters.repo-url}} /work/repo
+
+          echo "Repository cloned successfully!"
+
+      env:
+
+      - name: GIT_USERNAME
+
+        valueFrom:
+
+          secretKeyRef:
+
+            name: git-credentials
+
+            key: username
+
+      - name: GIT_TOKEN
+
+        valueFrom:
+
+          secretKeyRef:
+
+            name: git-credentials
+
+            key: token
+
+      volumeMounts:
+
+      - name: workdir
+
+        mountPath: /work
+
+
+  - name: kubectl-apply
+
+    container:
+
+      image: bitnami/kubectl:latest
+
+      command: [sh, -c]
+
+      args:
+
+        - |
+
+          echo "Applying Kubernetes manifests..."
+
+          cd /work/repo
+
+          kubectl apply -f {{workflow.parameters.yaml-path}}
+
+          echo "Manifests applied successfully!"
+
+      volumeMounts:
+
+      - name: workdir
+
+        mountPath: /work
+
+
+  - name: check-status
+
+    container:
+
+      image: bitnami/kubectl:latest
+
+      command: [sh, -c]
+
+      args:
+
+        - |
+
+          echo "Deployment status:"
+
+          kubectl get all -n argo
+

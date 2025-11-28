@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: param-example-
+
+spec:
+
+  entrypoint: start
+
+  arguments:
+
+    parameters:
+
+    - name: message
+
+      value: "Hello from workflow!"
+
+
+  templates:
+
+  - name: start
+
+    steps:
+
+    - - name: print-step
+
+        templateRef:
+
+          name: cluster-template-with-param
+
+          template: print-message
+
+          clusterScope: true
+
+        arguments:
+
+          parameters:
+
+          - name: msg
+
+            value: "{{workflow.parameters.message}}"

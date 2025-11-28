@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: ClusterWorkflowTemplate
+
+metadata:
+
+  name: cluster-template-with-param
+
+spec:
+
+  templates:
+
+  - name: print-message
+
+    inputs:
+
+      parameters:
+
+      - name: msg
+
+    container:
+
+      image: alpine
+
+      command: ["sh", "-c"]
+
+      args: ["echo {{inputs.parameters.msg}}"]

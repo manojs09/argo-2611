@@ -1,0 +1,82 @@
+apiVersion: argoproj.io/v1alpha1
+
+kind: Workflow
+
+metadata:
+
+  generateName: conditional-example-
+
+spec:
+
+  entrypoint: main
+
+  arguments:
+
+    parameters:
+
+    - name: env
+
+      value: "dev"
+
+  templates:
+
+  # Main DAG
+
+  - name: main
+
+    dag:
+
+      tasks:
+
+      - name: check-env
+
+        template: print-env
+
+      - name: prod-task
+
+        template: prod-step
+
+        when: "{{workflow.parameters.env}} == 'prod'"
+
+        dependencies: [check-env]
+
+      - name: non-prod-task
+
+        template: non-prod-step
+
+        when: "{{workflow.parameters.env}} != 'prod'"
+
+        dependencies: [check-env]
+
+  # Templates
+
+  - name: print-env
+
+    container:
+
+      image: alpine
+
+      command: ["sh", "-c"]
+
+      args: ["echo 'Environment = {{workflow.parameters.env}}'"]
+
+  - name: prod-step
+
+    container:
+
+      image: alpine
+
+      command: ["sh", "-c"]
+
+      args: ["echo 'Running PROD step...'"]
+
+  - name: non-prod-step
+
+    container:
+
+      image: alpine
+
+      command: ["sh", "-c"]
+
+      args: ["echo 'Running NON-PROD step...'"]
+
